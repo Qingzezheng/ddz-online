@@ -1,11 +1,13 @@
 // 入口：协调 UI、网络、游戏状态机
-import { Net, randomRoomId } from './peer.js';
-import { MSG } from './protocol.js';
-import { GameHost } from './game.js';
-import { identify, beats, hint, kindLabel } from './rules.js';
-import { sortHand, rank } from './cards.js';
-import { renderCards, renderPass, cardEl } from './ui/table.js';
-import { renderPlayerList, appendChat } from './ui/lobby.js';
+import { Net, randomRoomId } from './peer.js?v=3';
+import { MSG } from './protocol.js?v=3';
+import { GameHost } from './game.js?v=3';
+import { identify, beats, hint, kindLabel } from './rules.js?v=3';
+import { sortHand, rank } from './cards.js?v=3';
+import { renderCards, renderPass, cardEl } from './ui/table.js?v=3';
+import { renderPlayerList, appendChat } from './ui/lobby.js?v=3';
+
+console.log('[ddz] main.js v3 loaded');
 
 // ============ DOM 引用 ============
 const $ = id => document.getElementById(id);
@@ -128,9 +130,11 @@ $('ready-btn').addEventListener('click', () => {
   me.ready = newReady;
   if (isHost) {
     // 直接更新并广播
+    console.log('[ddz][me=host] toggle ready ->', newReady);
     broadcastRoster();
     maybeStartGame();
   } else {
+    console.log('[ddz][me=client] send READY', newReady);
     net.send({ type: MSG.READY, ready: newReady });
   }
   $('ready-btn').textContent = newReady ? '取消准备' : '我准备好了';
@@ -156,6 +160,7 @@ $('game-chat-form').addEventListener('submit', (e) => {
 
 function sendChat(text) {
   const msg = { type: MSG.CHAT, seat: mySeat, name: myName, text };
+  console.log('[ddz] sendChat (isHost=' + isHost + '):', text);
   if (isHost) {
     broadcastToAll(msg);
     handleChat(msg);
@@ -203,6 +208,7 @@ async function setupNet({ host: asHost, roomId }) {
 
 // ============ 房主：网络回调 ============
 function onPeerJoin(connId) {
+  console.log('[ddz][host] peer-join', connId, 'current players:', players.length);
   if (players.length >= 3) {
     // 房间已满，告知并断开
     sendToConn(connId, { type: MSG.ERROR, text: '房间已满' });
@@ -215,6 +221,7 @@ function onPeerJoin(connId) {
 }
 
 function onPeerLeave(connId) {
+  console.log('[ddz][host] peer-leave', connId);
   const p = players.find(x => x.id === connId);
   if (p) {
     appendChat($('lobby-chat-log'), '系统', `${p.name} 离开了`, true);
@@ -239,6 +246,10 @@ function onPeerLeave(connId) {
 
 function hostHandle(from, data) {
   const p = players.find(x => x.id === from);
+  console.log('[ddz][host] recv from', from, 'matched player:', p?.name || '(none)', 'data:', data);
+  if (!p && data.type !== MSG.HELLO) {
+    console.warn('[ddz][host] no player found for connId', from, 'players:', players.map(x => ({id:x.id, name:x.name, seat:x.seat})));
+  }
   switch (data.type) {
     case MSG.HELLO: {
       if (players.length >= 3) return;
@@ -325,6 +336,7 @@ function sendToSelf(msg) {
 
 // ============ 客户端：收到消息 ============
 function clientHandle(data) {
+  console.log('[ddz][client] recv:', data.type, data);
   switch (data.type) {
     case MSG.WELCOME: {
       mySeat = data.selfSeat;

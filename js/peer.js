@@ -112,16 +112,23 @@ export class Net {
 
   send(data) {
     if (this.isHost) throw new Error('host should use broadcast/sendTo');
-    if (this.conn && this.conn.open) this.conn.send(data);
+    if (!this.conn) { console.warn('[ddz][net] send: no conn', data); return; }
+    if (!this.conn.open) { console.warn('[ddz][net] send: conn not open', data); return; }
+    this.conn.send(data);
   }
   broadcast(data) {
+    let n = 0;
     for (const conn of this.conns.values()) {
-      if (conn.open) conn.send(data);
+      if (conn.open) { conn.send(data); n++; }
+      else console.warn('[ddz][net] broadcast skip closed conn', conn.peer);
     }
+    console.log('[ddz][net] broadcast to', n, 'peers, type=' + data.type);
   }
   sendTo(connId, data) {
     const c = this.conns.get(connId);
-    if (c && c.open) c.send(data);
+    if (!c) { console.warn('[ddz][net] sendTo: no conn', connId); return; }
+    if (!c.open) { console.warn('[ddz][net] sendTo: not open', connId); return; }
+    c.send(data);
   }
 
   destroy() {

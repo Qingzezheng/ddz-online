@@ -16,7 +16,7 @@
 //   QUAD_P         四带二对    main=rank, len=4
 //   BOMB           炸弹        main=rank
 //   ROCKET         王炸（双王）main=99
-import { rank, countByRank } from './cards.js';
+import { rank, countByRank } from './cards.js?v=3';
 
 export const KIND = {
   SINGLE: 'SINGLE',

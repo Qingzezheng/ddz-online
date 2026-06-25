@@ -1,5 +1,5 @@
 // 牌桌渲染：手牌、出牌区、座位
-import { SUITS, FACES, rank, face, suit, isJoker, isRed } from '../cards.js';
+import { SUITS, FACES, rank, face, suit, isJoker, isRed } from '../cards.js?v=3';
 
 export function cardEl(card, opts = {}) {
   const el = document.createElement('div');

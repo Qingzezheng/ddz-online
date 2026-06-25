@@ -322,3 +322,95 @@ button.mini { padding: 4px 10px; font-size: 12px; margin-left: 10px; }
   .side-chat { width: 160px; max-height: 200px; font-size: 12px; }
   .actions button { padding: 6px 10px; font-size: 13px; }
 }
+
+/* ============ 游戏选择按钮 ============ */
+.game-picker {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+.game-opt {
+  flex: 1;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 16px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.15);
+}
+.game-opt small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: normal;
+}
+.game-opt.active {
+  background: rgba(245,197,24,.18);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* ============ 象棋视图 ============ */
+#xq-table { padding: 0; }
+.xq-layout {
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+  padding: 8px;
+  height: calc(100vh - 50px);
+  grid-template-areas:
+    "info  side"
+    "board side";
+}
+.xq-info-bar {
+  grid-area: info;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(0,0,0,.25);
+  border-radius: 8px;
+}
+#xq-status { font-size: 15px; font-weight: 600; }
+#xq-status .check { color: #ff9090; }
+.xq-actions { display: flex; gap: 8px; }
+.xq-board-wrap {
+  grid-area: board;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.15);
+  border-radius: 8px;
+  padding: 10px;
+  overflow: auto;
+}
+#xq-canvas {
+  display: block;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.4);
+}
+.xq-side {
+  grid-area: side;
+  background: rgba(0,0,0,.3);
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.08);
+  display: flex;
+  flex-direction: column;
+}
+.xq-side .chat-log {
+  flex: 1;
+  min-height: 200px;
+  max-height: none;
+}
+
+@media (max-width: 720px) {
+  .xq-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "info" "board" "side";
+  }
+  .xq-side { max-height: 180px; }
+  .xq-side .chat-log { min-height: 100px; }
+}

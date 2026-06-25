@@ -1,13 +1,16 @@
 // 入口：协调 UI、网络、游戏状态机
-import { Net, randomRoomId } from './peer.js?v=3';
-import { MSG } from './protocol.js?v=3';
-import { GameHost } from './game.js?v=3';
-import { identify, beats, hint, kindLabel } from './rules.js?v=3';
-import { sortHand, rank } from './cards.js?v=3';
-import { renderCards, renderPass, cardEl } from './ui/table.js?v=3';
-import { renderPlayerList, appendChat } from './ui/lobby.js?v=3';
+import { Net, randomRoomId } from './peer.js?v=4';
+import { MSG } from './protocol.js?v=4';
+import { GameHost } from './game.js?v=4';
+import { identify, beats, hint, kindLabel } from './rules.js?v=4';
+import { sortHand, rank } from './cards.js?v=4';
+import { renderCards, renderPass, cardEl } from './ui/table.js?v=4';
+import { renderPlayerList, appendChat } from './ui/lobby.js?v=4';
+import { XqHost } from './xq/game.js?v=4';
+import { initBoard as xqInitBoard, setBoard as xqSetBoard, setOnMove as xqSetOnMove } from './xq/ui.js?v=4';
+import { RED, BLACK } from './xq/rules.js?v=4';
 
-console.log('[ddz] main.js v3 loaded');
+console.log('[ddz] main.js v4 loaded');
 
 // ============ DOM 引用 ============
 const $ = id => document.getElementById(id);
@@ -15,14 +18,21 @@ const views = {
   lobby: $('lobby'),
   waiting: $('waiting'),
   table: $('table'),
+  'xq-table': $('xq-table'),
 };
 function showView(name) {
   for (const k of Object.keys(views)) views[k].classList.toggle('active', k === name);
 }
 
+// 游戏配置
+const GAME_INFO = {
+  ddz:  { name: '斗地主', minPlayers: 3, maxPlayers: 3 },
+  xq:   { name: '中国象棋', minPlayers: 2, maxPlayers: 2 },
+};
+
 // ============ 全局状态 ============
 let net = null;
-let host = null;            // 房主才有 GameHost 实例
+let host = null;            // 房主才有 host 实例（GameHost 或 XqHost）
 let isHost = false;
 let mySeat = -1;
 let myName = '';
@@ -33,6 +43,8 @@ let curMustFollow = null;
 let curTurnSeat = -1;
 let timerInterval = null;
 let timerLeft = 0;
+let currentGame = 'ddz';    // 'ddz' 或 'xq'
+let xqMySide = null;        // 'R' 或 'B'
 
 // ============ 工具 ============
 function toast(text, ms = 2000) {
@@ -68,6 +80,15 @@ function seatToPos(seat) {
 }
 
 // ============ 大厅事件 ============
+// 游戏切换按钮
+document.querySelectorAll('.game-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.game-opt').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentGame = btn.dataset.game;
+  });
+});
+
 $('create-btn').addEventListener('click', async () => {
   const name = $('name-input').value.trim() || '玩家';
   myName = name;
@@ -77,7 +98,11 @@ $('create-btn').addEventListener('click', async () => {
   // 房主把自己放进 players 表
   mySeat = 0;
   players = [{ id: 'self', name, seat: 0, ready: false }];
-  host = new GameHost(net, players, broadcastToAll, sendToConn, sendToSelf);
+  if (currentGame === 'ddz') {
+    host = new GameHost(net, players, broadcastToAll, sendToConn, sendToSelf);
+  } else {
+    host = new XqHost(players, broadcastToAll, (seat, msg) => sendToSeatHelper(seat, msg));
+  }
   enterWaiting(roomId);
 });
 
@@ -97,9 +122,14 @@ $('join-btn').addEventListener('click', async () => {
   enterWaiting(roomId);
 });
 
-// URL ?room=XXX 自动填入
+// URL ?room=XXX&game=xq 自动填入
 const urlParams = new URLSearchParams(window.location.search);
 const urlRoom = urlParams.get('room');
+const urlGame = urlParams.get('game');
+if (urlGame === 'xq' || urlGame === 'ddz') {
+  currentGame = urlGame;
+  document.querySelectorAll('.game-opt').forEach(b => b.classList.toggle('active', b.dataset.game === urlGame));
+}
 if (urlRoom) {
   $('room-input').value = urlRoom.toUpperCase();
   $('lobby-hint').textContent = `已检测到房间号 ${urlRoom.toUpperCase()}，填好昵称后点击「加入房间」`;
@@ -109,11 +139,13 @@ if (urlRoom) {
 function enterWaiting(roomId) {
   showView('waiting');
   $('room-id-display').textContent = roomId;
+  const info = GAME_INFO[currentGame];
+  $('waiting-hint').textContent = `游戏：${info.name}。把链接发给朋友，凑齐 ${info.minPlayers} 人即可开始。`;
 }
 
 $('copy-link').addEventListener('click', async () => {
   const roomId = $('room-id-display').textContent;
-  const url = `${location.origin}${location.pathname}?room=${roomId}`;
+  const url = `${location.origin}${location.pathname}?room=${roomId}&game=${currentGame}`;
   try {
     await navigator.clipboard.writeText(url);
     toast('邀请链接已复制');
@@ -173,6 +205,7 @@ function sendChat(text) {
 function handleChat(msg) {
   appendChat($('lobby-chat-log'), msg.name, msg.text);
   appendChat($('game-chat-log'), msg.name, msg.text);
+  if ($('xq-chat-log')) appendChat($('xq-chat-log'), msg.name, msg.text);
 }
 
 // ============ 网络层封装 ============
@@ -208,8 +241,9 @@ async function setupNet({ host: asHost, roomId }) {
 
 // ============ 房主：网络回调 ============
 function onPeerJoin(connId) {
-  console.log('[ddz][host] peer-join', connId, 'current players:', players.length);
-  if (players.length >= 3) {
+  const max = GAME_INFO[currentGame].maxPlayers;
+  console.log('[ddz][host] peer-join', connId, 'current players:', players.length, 'max:', max);
+  if (players.length >= max) {
     // 房间已满，告知并断开
     sendToConn(connId, { type: MSG.ERROR, text: '房间已满' });
     setTimeout(() => {
@@ -252,15 +286,21 @@ function hostHandle(from, data) {
   }
   switch (data.type) {
     case MSG.HELLO: {
-      if (players.length >= 3) return;
+      const max = GAME_INFO[currentGame].maxPlayers;
+      if (players.length >= max) return;
       // 找空座位
       const usedSeats = new Set(players.map(x => x.seat));
       let seat = 1;
       while (usedSeats.has(seat)) seat++;
       players.push({ id: from, name: data.name || '玩家', seat, ready: false });
       if (host) host.players = players;
-      // 给新加入者发欢迎，告诉他自己的座位
-      sendToConn(from, { type: MSG.WELCOME, selfSeat: seat, players: players.map(p => ({name:p.name, seat:p.seat, ready:p.ready})) });
+      // 给新加入者发欢迎，告诉他自己的座位 + 当前游戏类型
+      sendToConn(from, {
+        type: MSG.WELCOME,
+        selfSeat: seat,
+        game: currentGame,
+        players: players.map(p => ({name:p.name, seat:p.seat, ready:p.ready})),
+      });
       broadcastRoster();
       appendChat($('lobby-chat-log'), '系统', `${data.name} 加入了 (座位 ${seat+1})`, true);
       break;
@@ -294,6 +334,16 @@ function hostHandle(from, data) {
       handleChat(msg);
       break;
     }
+    case MSG.XQ_MOVE: {
+      if (!p || !host) return;
+      host.onMove?.(p.seat, data.fx, data.fy, data.tx, data.ty);
+      break;
+    }
+    case MSG.XQ_RESIGN: {
+      if (!p || !host) return;
+      host.onResign?.(p.seat);
+      break;
+    }
   }
 }
 
@@ -309,10 +359,11 @@ function broadcastRoster() {
 
 function maybeStartGame() {
   if (!host) return;
-  if (players.length !== 3) return;
+  const need = GAME_INFO[currentGame].minPlayers;
+  if (players.length !== need) return;
   if (!players.every(p => p.ready)) return;
-  // 全 ready 且 3 人，开局
-  appendChat($('lobby-chat-log'), '系统', '所有人已就绪，开始发牌', true);
+  // 全 ready，开局
+  appendChat($('lobby-chat-log'), '系统', '所有人已就绪，开始游戏', true);
   setTimeout(() => host.start(), 500);
 }
 
@@ -334,12 +385,27 @@ function sendToSelf(msg) {
   setTimeout(() => clientHandle(msg), 0);
 }
 
+// 房主：按座位号发消息给指定玩家（XqHost 用）
+function sendToSeatHelper(seat, msg) {
+  const p = players.find(x => x.seat === seat);
+  if (!p) return;
+  if (p.id === 'self') sendToSelf(msg);
+  else sendToConn(p.id, msg);
+}
+
 // ============ 客户端：收到消息 ============
 function clientHandle(data) {
   console.log('[ddz][client] recv:', data.type, data);
   switch (data.type) {
     case MSG.WELCOME: {
       mySeat = data.selfSeat;
+      if (data.game) {
+        currentGame = data.game;
+        // 同步大厅 UI 与等待室
+        document.querySelectorAll('.game-opt').forEach(b => b.classList.toggle('active', b.dataset.game === currentGame));
+        const info = GAME_INFO[currentGame];
+        $('waiting-hint').textContent = `游戏：${info.name}。等待 ${info.minPlayers} 人凑齐。`;
+      }
       players = data.players.map(p => ({ id: null, name: p.name, seat: p.seat, ready: p.ready }));
       renderPlayerList($('player-list'), players, mySeat);
       break;
@@ -509,7 +575,81 @@ function clientHandle(data) {
       toast('错误: ' + data.text, 2500);
       break;
     }
+    case MSG.XQ_START: {
+      enterXqTable();
+      xqMySide = data.sideOfSeat[mySeat];
+      const turn = data.turnSide;
+      xqSetBoard(data.board, xqMySide, turn);
+      updateXqStatus(turn, false);
+      appendChat($('xq-chat-log'), '系统', `你执 ${xqMySide === RED ? '红' : '黑'}，${turn === RED ? '红' : '黑'}方先手`, true);
+      break;
+    }
+    case MSG.XQ_MOVE: {
+      xqSetBoard(data.board, xqMySide, data.turnSide, {
+        lastMove: { fx: data.fx, fy: data.fy, tx: data.tx, ty: data.ty },
+        inCheckSide: data.inCheck ? data.turnSide : null,
+      });
+      updateXqStatus(data.turnSide, data.inCheck);
+      if (data.captured) {
+        const name = (data.capturedPiece && data.capturedPiece[1]) || '?';
+        appendChat($('xq-chat-log'), '系统', `${nameBySeat(data.seat)} 吃子`, true);
+      }
+      if (data.inCheck) {
+        toast('将军！', 1500);
+      }
+      break;
+    }
+    case MSG.XQ_RESULT: {
+      const myWin = data.winnerSide === xqMySide;
+      const winText = data.winnerSide === RED ? '红方胜' : '黑方胜';
+      const reason = data.reason === 'resign' ? '（对方认输）' : '';
+      $('xq-status').textContent = `${winText} ${reason}`;
+      alert(`${myWin ? '🎉 你赢了！' : '😢 你输了'} ${reason}\n\n点击确定回到等待室`);
+      players.forEach(p => p.ready = false);
+      if (host) host.players = players;
+      showView('waiting');
+      renderPlayerList($('player-list'), players, mySeat);
+      $('ready-btn').textContent = '我准备好了';
+      break;
+    }
   }
+}
+
+// ============ 象棋视图 ============
+let xqInited = false;
+function enterXqTable() {
+  showView('xq-table');
+  if (!xqInited) {
+    xqInitBoard($('xq-canvas'));
+    xqSetOnMove((fx, fy, tx, ty) => {
+      if (isHost) host?.onMove?.(mySeat, fx, fy, tx, ty);
+      else net.send({ type: MSG.XQ_MOVE, fx, fy, tx, ty });
+    });
+    $('xq-resign').addEventListener('click', () => {
+      if (!confirm('确定要认输吗？')) return;
+      if (isHost) host?.onResign?.(mySeat);
+      else net.send({ type: MSG.XQ_RESIGN });
+    });
+    $('xq-back').addEventListener('click', () => {
+      if (!confirm('确定要返回大厅吗？正在进行的对局会丢失')) return;
+      location.reload();
+    });
+    $('xq-chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = $('xq-chat-text').value.trim();
+      if (!text) return;
+      $('xq-chat-text').value = '';
+      sendChat(text);
+    });
+    xqInited = true;
+  }
+}
+
+function updateXqStatus(turnSide, inCheck) {
+  const me = (turnSide === xqMySide);
+  const sideText = turnSide === RED ? '红方' : '黑方';
+  const checkText = inCheck ? '<span class="check"> · 将军！</span>' : '';
+  $('xq-status').innerHTML = `轮到 ${sideText}${me ? '（你）' : '（对手）'}${checkText}`;
 }
 
 // ============ 进入牌桌 ============

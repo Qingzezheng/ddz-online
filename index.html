@@ -20,10 +20,17 @@
     <!-- 大厅视图 -->
     <section id="lobby" class="view active">
       <div class="lobby-card">
-        <h2>斗地主</h2>
+        <h2>游戏大厅</h2>
         <label>
           <span>昵称</span>
           <input id="name-input" maxlength="10" placeholder="给自己起个名字" />
+        </label>
+        <label>
+          <span>选择游戏</span>
+          <div class="game-picker">
+            <button class="game-opt active" data-game="ddz">🎴 斗地主<small>3 人</small></button>
+            <button class="game-opt" data-game="xq">♟️ 中国象棋<small>2 人</small></button>
+          </div>
         </label>
 
         <div class="lobby-actions">
@@ -46,7 +53,7 @@
         <h2>房间 <span id="room-id-display" class="room-id"></span>
           <button id="copy-link" class="mini">复制邀请链接</button>
         </h2>
-        <p class="hint">把链接发给两位朋友，凑齐 3 人即可开始。</p>
+        <p class="hint" id="waiting-hint">把链接发给朋友，凑齐人数即可开始。</p>
         <ul id="player-list"></ul>
         <button id="ready-btn" class="primary">我准备好了</button>
         <div class="chat-box" id="lobby-chat">
@@ -115,10 +122,33 @@
         </form>
       </aside>
     </section>
+
+    <!-- 象棋视图 -->
+    <section id="xq-table" class="view">
+      <div class="xq-layout">
+        <div class="xq-info-bar">
+          <div id="xq-status">等待对手...</div>
+          <div class="xq-actions">
+            <button id="xq-resign">认输</button>
+            <button id="xq-back">返回大厅</button>
+          </div>
+        </div>
+        <div class="xq-board-wrap">
+          <canvas id="xq-canvas"></canvas>
+        </div>
+        <aside class="xq-side">
+          <div class="chat-log" id="xq-chat-log"></div>
+          <form class="chat-input" id="xq-chat-form">
+            <input id="xq-chat-text" maxlength="80" placeholder="聊一聊..." />
+            <button>发</button>
+          </form>
+        </aside>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast"></div>
 
-  <script type="module" src="./js/main.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=4"></script>
 </body>
 </html>

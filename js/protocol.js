@@ -19,4 +19,9 @@ export const MSG = {
   REDEAL: 'redeal',       // H→广播（全不叫，重发）
   CHAT: 'chat',           // 双向 {seat, name, text}
   ERROR: 'error',         // H→C {text}
+  // 中国象棋
+  XQ_START: 'xq_start',   // H→广播 {board, sideOfSeat, turnSide}
+  XQ_MOVE: 'xq_move',     // C→H {fx,fy,tx,ty}; H→广播 {seat, fx,fy,tx,ty, board, turnSide, inCheck, captured}
+  XQ_RESULT: 'xq_result', // H→广播 {winnerSide, reason?}
+  XQ_RESIGN: 'xq_resign', // C→H 认输
 };

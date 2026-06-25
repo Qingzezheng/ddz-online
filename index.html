@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>斗地主联机大厅</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>🎴 游戏大厅</h1>
+    <div class="status">
+      <span id="net-status" class="dot offline" title="未连接"></span>
+      <span id="net-text">未连接</span>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- 大厅视图 -->
+    <section id="lobby" class="view active">
+      <div class="lobby-card">
+        <h2>斗地主</h2>
+        <label>
+          <span>昵称</span>
+          <input id="name-input" maxlength="10" placeholder="给自己起个名字" />
+        </label>
+
+        <div class="lobby-actions">
+          <button id="create-btn" class="primary">创建房间</button>
+          <div class="divider">或</div>
+          <label>
+            <span>房间号</span>
+            <input id="room-input" maxlength="10" placeholder="6 位房间号" />
+          </label>
+          <button id="join-btn">加入房间</button>
+        </div>
+
+        <div class="lobby-hint" id="lobby-hint"></div>
+      </div>
+    </section>
+
+    <!-- 等待室 -->
+    <section id="waiting" class="view">
+      <div class="waiting-card">
+        <h2>房间 <span id="room-id-display" class="room-id"></span>
+          <button id="copy-link" class="mini">复制邀请链接</button>
+        </h2>
+        <p class="hint">把链接发给两位朋友，凑齐 3 人即可开始。</p>
+        <ul id="player-list"></ul>
+        <button id="ready-btn" class="primary">我准备好了</button>
+        <div class="chat-box" id="lobby-chat">
+          <div class="chat-log" id="lobby-chat-log"></div>
+          <form class="chat-input" id="lobby-chat-form">
+            <input id="lobby-chat-text" maxlength="80" placeholder="说点什么..." />
+            <button>发送</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 牌桌视图 -->
+    <section id="table" class="view">
+      <div class="table-grid">
+        <div class="seat seat-top-left" id="seat-tl">
+          <div class="name"></div>
+          <div class="badge"></div>
+          <div class="count">17</div>
+          <div class="cards-back"></div>
+        </div>
+        <div class="seat seat-top-right" id="seat-tr">
+          <div class="name"></div>
+          <div class="badge"></div>
+          <div class="count">17</div>
+          <div class="cards-back"></div>
+        </div>
+
+        <div class="center">
+          <div class="bottom-cards" id="bottom-cards"></div>
+          <div class="play-area">
+            <div class="played played-tl" id="played-tl"></div>
+            <div class="played played-tr" id="played-tr"></div>
+            <div class="played played-me" id="played-me"></div>
+          </div>
+          <div class="info">
+            <span>倍数 <b id="multiplier">1</b></span>
+            <span id="phase-text">等待开始</span>
+            <span>计时 <b id="timer">--</b></span>
+          </div>
+        </div>
+
+        <div class="seat seat-me" id="seat-me">
+          <div class="meta">
+            <span class="name"></span>
+            <span class="badge"></span>
+          </div>
+          <div class="hand" id="my-hand"></div>
+          <div class="actions">
+            <button id="bid-0">不叫</button>
+            <button id="bid-1">1 分</button>
+            <button id="bid-2">2 分</button>
+            <button id="bid-3">3 分</button>
+            <button id="pass-btn">不要</button>
+            <button id="play-btn" class="primary">出牌</button>
+            <button id="hint-btn">提示</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-chat">
+        <div class="chat-log" id="game-chat-log"></div>
+        <form class="chat-input" id="game-chat-form">
+          <input id="game-chat-text" maxlength="80" placeholder="聊一聊..." />
+          <button>发</button>
+        </form>
+      </aside>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

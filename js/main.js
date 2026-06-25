@@ -1,14 +1,14 @@
 // 入口：协调 UI、网络、游戏状态机
-import { Net, randomRoomId } from './peer.js?v=4';
-import { MSG } from './protocol.js?v=4';
-import { GameHost } from './game.js?v=4';
-import { identify, beats, hint, kindLabel } from './rules.js?v=4';
-import { sortHand, rank } from './cards.js?v=4';
-import { renderCards, renderPass, cardEl } from './ui/table.js?v=4';
-import { renderPlayerList, appendChat } from './ui/lobby.js?v=4';
-import { XqHost } from './xq/game.js?v=4';
-import { initBoard as xqInitBoard, setBoard as xqSetBoard, setOnMove as xqSetOnMove } from './xq/ui.js?v=4';
-import { RED, BLACK } from './xq/rules.js?v=4';
+import { Net, randomRoomId } from './peer.js?v=5';
+import { MSG } from './protocol.js?v=5';
+import { GameHost } from './game.js?v=5';
+import { identify, beats, hint, kindLabel } from './rules.js?v=5';
+import { sortHand, rank } from './cards.js?v=5';
+import { renderCards, renderPass, cardEl } from './ui/table.js?v=5';
+import { renderPlayerList, appendChat } from './ui/lobby.js?v=5';
+import { XqHost } from './xq/game.js?v=5';
+import { initBoard as xqInitBoard, setBoard as xqSetBoard, setOnMove as xqSetOnMove } from './xq/ui.js?v=5';
+import { RED, BLACK } from './xq/rules.js?v=5';
 
 console.log('[ddz] main.js v4 loaded');
 
@@ -641,8 +641,14 @@ function enterXqTable() {
       $('xq-chat-text').value = '';
       sendChat(text);
     });
+    // 手机端：点击聊天 header 展开/收起
+    $('xq-side-toggle').addEventListener('click', () => {
+      $('xq-side').classList.toggle('open');
+    });
     xqInited = true;
   }
+  // 进入棋盘后触发一次 resize（手机端首次显示时容器宽高才确定）
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
 }
 
 function updateXqStatus(turnSide, inCheck) {

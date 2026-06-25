@@ -9,9 +9,9 @@
 //   PLAYING   出牌
 //   SETTLE    结算（短暂状态，随后回 WAITING）
 
-import { MSG } from './protocol.js?v=3';
-import { buildDeck, shuffle, sortHand, rank, removeCards } from './cards.js?v=3';
-import { identify, beats, KIND } from './rules.js?v=3';
+import { MSG } from './protocol.js?v=5';
+import { buildDeck, shuffle, sortHand, rank, removeCards } from './cards.js?v=5';
+import { identify, beats, KIND } from './rules.js?v=5';
 
 const BASE_SCORE = 1;
 

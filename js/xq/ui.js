@@ -1,8 +1,8 @@
 // 中国象棋棋盘 Canvas 渲染 + 交互
-import { PIECE_NAMES, RED, BLACK, side, kind, legalMoves } from './rules.js?v=4';
+import { PIECE_NAMES, RED, BLACK, side, kind, legalMoves } from './rules.js?v=5';
 
 const COLS = 9, ROWS = 10;
-const PADDING = 26;
+let PADDING = 22;  // 边距（动态：手机上更小）
 let CELL = 56;     // 单元格大小（动态计算）
 let RADIUS = 22;   // 棋子半径
 
@@ -19,9 +19,14 @@ let inCheckSide = null; // 标红某方将（如有）
 export function initBoard(canvasEl, opts) {
   canvas = canvasEl;
   ctx = canvas.getContext('2d');
+  // 阻止双击缩放、长按选中等手势
+  canvas.style.touchAction = 'manipulation';
+  canvas.style.webkitUserSelect = 'none';
+  canvas.style.userSelect = 'none';
   resize();
-  canvas.addEventListener('click', onClick);
+  canvas.addEventListener('pointerdown', onClick);
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 100));
 }
 
 export function setBoard(newBoard, newMySide, newTurnSide, opts = {}) {
@@ -39,21 +44,34 @@ export function setOnMove(cb) { onMoveCb = cb; }
 
 function resize() {
   if (!canvas) return;
-  // 适配父容器
   const parent = canvas.parentElement;
-  const maxW = Math.min(parent.clientWidth, 540);
-  const maxH = Math.min(parent.clientHeight - 20, 600);
-  // 棋盘 9x10 的横纵比
-  const wByH = (8 + 2) * (maxH - 2 * PADDING) / 9;
-  const w = Math.min(maxW, wByH + 2 * PADDING);
-  const cell = (w - 2 * PADDING) / 8;
+  // 父容器内宽内高（去掉 padding 后的可用空间）
+  const cs = window.getComputedStyle(parent);
+  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const availW = Math.max(220, parent.clientWidth - padX);
+  const availH = Math.max(280, parent.clientHeight - padY);
+  // 手机：边距更小让棋盘更大
+  const isMobile = window.innerWidth <= 720;
+  PADDING = isMobile ? 14 : 22;
+  // 棋盘内部网格 8 列 × 9 行，加 2*PADDING
+  // 由 CELL 推宽高：W = 8*CELL + 2*PADDING, H = 9*CELL + 2*PADDING
+  const cellByW = (availW - 2 * PADDING) / 8;
+  const cellByH = (availH - 2 * PADDING) / 9;
+  let cell = Math.floor(Math.min(cellByW, cellByH));
+  // 桌面端给个上限，避免棋子过大不美观；手机端不限制
+  const cellMax = isMobile ? 999 : 64;
+  cell = Math.max(28, Math.min(cell, cellMax));
   CELL = cell;
-  RADIUS = cell * 0.42;
-  canvas.width = w * window.devicePixelRatio;
-  canvas.height = (cell * 9 + 2 * PADDING) * window.devicePixelRatio;
+  RADIUS = cell * 0.43;
+  const w = cell * 8 + 2 * PADDING;
+  const h = cell * 9 + 2 * PADDING;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
   canvas.style.width = w + 'px';
-  canvas.style.height = (cell * 9 + 2 * PADDING) + 'px';
-  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw();
 }
 

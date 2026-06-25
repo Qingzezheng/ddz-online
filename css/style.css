@@ -404,13 +404,49 @@ button.mini { padding: 4px 10px; font-size: 12px; margin-left: 10px; }
   min-height: 200px;
   max-height: none;
 }
+.xq-side-header { display: none; }
 
 @media (max-width: 720px) {
+  /* 顶部条压缩 */
+  .topbar { padding: 6px 10px; }
+  .topbar h1 { font-size: 15px; }
+  /* 棋盘视图：棋盘最大化，聊天浮在底部，可折叠 */
+  #xq-table { padding: 0; height: calc(100vh - 42px); height: calc(100dvh - 42px); }
   .xq-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto;
-    grid-template-areas: "info" "board" "side";
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "info" "board";
+    gap: 4px;
+    padding: 4px;
+    height: 100%;
   }
-  .xq-side { max-height: 180px; }
-  .xq-side .chat-log { min-height: 100px; }
+  .xq-info-bar { padding: 6px 10px; font-size: 13px; }
+  #xq-status { font-size: 13px; }
+  .xq-actions button { padding: 6px 10px; font-size: 12px; }
+  .xq-board-wrap { padding: 2px; }
+  /* 聊天改为浮动抽屉 */
+  .xq-side {
+    position: fixed;
+    right: 6px;
+    bottom: 6px;
+    width: min(80vw, 280px);
+    max-height: 50vh;
+    z-index: 20;
+    transform: translateY(calc(100% - 36px));
+    transition: transform .25s;
+    border-radius: 10px 10px 0 0;
+  }
+  .xq-side.open { transform: translateY(0); }
+  .xq-side-header {
+    display: block;
+    padding: 8px 12px;
+    background: rgba(245,197,24,.85);
+    color: #2a1f00;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 10px 10px 0 0;
+    user-select: none;
+  }
+  .xq-side .chat-log { min-height: 120px; max-height: 30vh; }
 }

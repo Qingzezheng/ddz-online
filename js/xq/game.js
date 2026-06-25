@@ -1,8 +1,8 @@
 // 中国象棋状态机（房主权威）
 // 2 人，座位 0=房主，座位 1=客户端
 // 红方先手，谁是红方在 start 时随机决定（也可以让房主选）
-import { initialBoard, isLegalMove, applyMove, isInCheck, hasAnyLegalMove, opp, RED, BLACK, side } from './rules.js?v=4';
-import { MSG } from '../protocol.js?v=4';
+import { initialBoard, isLegalMove, applyMove, isInCheck, hasAnyLegalMove, opp, RED, BLACK, side } from './rules.js?v=5';
+import { MSG } from '../protocol.js?v=5';
 
 export class XqHost {
   constructor(players, broadcast, sendToSeat) {

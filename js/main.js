@@ -333,9 +333,17 @@ function clientHandle(data) {
       break;
     }
     case MSG.ROSTER: {
-      // 保留 mySeat
-      players = data.players.map(p => ({ id: null, name: p.name, seat: p.seat, ready: p.ready }));
-      // 房主端：mySeat 已知；客户端：第一次 WELCOME 收到的 mySeat
+      // 房主端：自己维护着权威 players（含 connId），不要被广播覆盖，只刷新 UI
+      // 客户端：用收到的列表重建（id 不需要，仅展示用）
+      if (!isHost) {
+        players = data.players.map(p => ({ id: null, name: p.name, seat: p.seat, ready: p.ready }));
+      } else {
+        // 仅同步 ready 状态（理论上房主已经先改过，这里幂等）
+        for (const incoming of data.players) {
+          const local = players.find(x => x.seat === incoming.seat);
+          if (local) local.ready = incoming.ready;
+        }
+      }
       renderPlayerList($('player-list'), players, mySeat);
       const me = players.find(p => p.seat === mySeat);
       if (me) $('ready-btn').textContent = me.ready ? '取消准备' : '我准备好了';
